@@ -54,7 +54,7 @@ argc --argc-create /tmp/mycli build test
 - Otherwise the first argument is `-` or an output path, and the remaining arguments are recipe names. `argc --argc-create build test` creates `./build` containing a `test` recipe.
 - The command refuses to overwrite an existing file.
 - On Unix, the new script is marked executable.
-- On Windows, creating a standalone script without a `.sh` suffix also creates a `.cmd` command shim so it can be invoked without the file extension. The shim runs the script with Git Bash and preserves the caller's `MSYS_NO_PATHCONV` setting so paths beginning with `/` reach argc unchanged.
+- On Windows, creating a standalone script without a `.sh` suffix also creates a `.cmd` command shim so it can be invoked without the file extension. The shim runs the script with the shell argc uses (override it with `ARGC_SHELL_PATH`). When that shell is Git Bash, the shim also preserves the caller's `MSYS_NO_PATHCONV` setting so paths beginning with `/` reach argc unchanged.
 
 ## --argc-build
 

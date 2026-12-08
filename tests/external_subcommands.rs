@@ -53,6 +53,24 @@ fn external_external_subcommand_generates_bash_call() {
 }
 
 #[test]
+fn external_subcommand_follows_argc_shell_path() {
+    let shell = std::env::current_exe()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    argc_bin()
+        .arg("--argc-eval")
+        .arg(script_path())
+        .arg("foo")
+        .arg("hello")
+        .env("ARGC_SHELL_PATH", &shell)
+        .assert()
+        .stdout(predicate::str::contains(shell))
+        .stdout(predicate::str::contains("external-foo"))
+        .success();
+}
+
+#[test]
 fn external_external_subcommand_with_flags_generates_bash_call() {
     argc_bin()
         .arg("--argc-eval")

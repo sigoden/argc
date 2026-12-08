@@ -149,19 +149,32 @@ pub fn create_windows_shim(runtime: &NativeRuntime, script_path: &str) -> Option
     if Path::new(&shim_path).exists() {
         return None;
     }
-    let bash_path = runtime.bash_path()?;
+    let shell = runtime.shell_path().ok()?;
+    // The shim is a user-facing entry point, like `argc run_command`: it runs
+    // the script with its arguments and must not add the internal-only shell
+    // flags used for compgen/parallel helper invocation.
+    // Only Git Bash needs the MSYS_NO_PATHCONV dance. Other shells (e.g. niu)
+    // do not perform MSYS path conversion, so keep their shims clean.
+    let msys_setup = if is_git_bash(runtime, &shell) {
+        format!(
+            "@if not defined {restore} set \"{saved}=%{msys}%\"\r\n\
+@if not defined {restore} set \"{restore}=1\"\r\n\
+@set \"{msys}=1\"\r\n",
+            saved = SAVED,
+            restore = RESTORE,
+            msys = MSYS_NO_PATHCONV,
+        )
+    } else {
+        String::new()
+    };
     let name = Path::new(script_path).file_name()?.to_str()?;
     let content = format!(
         "@setlocal DisableDelayedExpansion\r\n\
-@if not defined {restore} set \"{saved}=%{msys}%\"\r\n\
-@if not defined {restore} set \"{restore}=1\"\r\n\
-@set \"{msys}=1\"\r\n\
-@\"{bash_path}\" --noprofile --norc \"%~dp0{name}\" %*\r\n\
+{msys_setup}\
+@\"{shell}\" \"%~dp0{name}\" %*\r\n\
 @exit /b %ERRORLEVEL%\r\n",
-        saved = SAVED,
-        restore = RESTORE,
-        msys = MSYS_NO_PATHCONV,
-        bash_path = bash_path,
+        msys_setup = msys_setup,
+        shell = shell,
         name = name,
     );
     fs::write(&shim_path, content).ok()?;
