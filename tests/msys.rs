@@ -1,4 +1,5 @@
 use crate::fixtures::{argc_bin, get_path_env_var, locate_script, tmpdir};
+use argc::utils::MSYS_NO_PATHCONV;
 use argc::Runtime;
 
 fn has_git_bash() -> bool {
@@ -363,4 +364,44 @@ eval "$(argc --argc-eval "$0" "$@")"
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("arg=[/foo]"), "{stdout}");
     assert!(stdout.contains("env=[unset]"), "{stdout}");
+}
+
+#[test]
+fn shim_follows_argc_shell_path() {
+    let tmpdir = tmpdir();
+    let shell = std::env::current_exe()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    argc_bin()
+        .current_dir(tmpdir.path())
+        .env("ARGC_SHELL_PATH", &shell)
+        .args(["--argc-create", "mycli", "run"])
+        .assert()
+        .success();
+
+    let shim = std::fs::read_to_string(tmpdir.path().join("mycli.cmd")).unwrap();
+    assert!(shim.contains(&shell), "{shim}");
+    assert!(!shim.contains(MSYS_NO_PATHCONV), "{shim}");
+}
+
+#[test]
+fn shim_with_bash_has_no_internal_shell_flags() {
+    let Some(bash) = argc::NativeRuntime.bash_path() else {
+        return;
+    };
+    let tmpdir = tmpdir();
+    argc_bin()
+        .current_dir(tmpdir.path())
+        .env("ARGC_SHELL_PATH", &bash)
+        .args(["--argc-create", "mycli", "run"])
+        .assert()
+        .success();
+
+    // The shim is a user-facing entry point: like `argc run_command`, it must
+    // invoke `<shell> <script> <args>` without compgen/parallel-only flags.
+    let shim = std::fs::read_to_string(tmpdir.path().join("mycli.cmd")).unwrap();
+    assert!(shim.contains(&bash), "{shim}");
+    assert!(!shim.contains("--noprofile"), "{shim}");
+    assert!(!shim.contains("--norc"), "{shim}");
 }

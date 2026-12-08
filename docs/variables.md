@@ -71,7 +71,7 @@ Argc also provides built-in variables that offer information about the parsing p
 
 | Variable | Meaning |
 | --- | --- |
-| `ARGC_SHELL_PATH` | Path to the shell/Bash executable used by argc. The path must exist. |
+| `ARGC_SHELL_PATH` | Path to the shell/Bash executable used by argc. The path must exist. Also used by Windows `.cmd` shims created with `--argc-create` and by generated external-subcommand calls. |
 | `ARGC_SCRIPT_NAME` | Override the default script filename (`Argcfile.sh`). When set without `.sh`, argc also checks the `.sh` variant. |
 
 ### Argc-injected

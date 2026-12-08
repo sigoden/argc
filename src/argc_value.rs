@@ -138,7 +138,9 @@ impl ArgcValue {
                         .map(|v| escape_shell_words(v))
                         .collect::<Vec<_>>()
                         .join(" ");
-                    let cmd = std::iter::once("bash".to_string())
+                    let shell =
+                        std::env::var("ARGC_SHELL_PATH").unwrap_or_else(|_| "bash".to_string());
+                    let cmd = std::iter::once(shell)
                         .chain(std::iter::once(script_path.clone()))
                         .chain(remaining_args.iter().cloned())
                         .map(|v| escape_shell_words(&v))

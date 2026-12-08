@@ -99,7 +99,7 @@ fn create_cli_with_shim() {
             assert_eq!(
                 shim,
                 format!(
-                    "@setlocal DisableDelayedExpansion\r\n@if not defined ARGC_MSYS_NO_PATHCONV_RESTORE set \"ARGC_MSYS_NO_PATHCONV=%MSYS_NO_PATHCONV%\"\r\n@if not defined ARGC_MSYS_NO_PATHCONV_RESTORE set \"ARGC_MSYS_NO_PATHCONV_RESTORE=1\"\r\n@set \"MSYS_NO_PATHCONV=1\"\r\n@\"{bash_path}\" --noprofile --norc \"%~dp0mycli\" %*\r\n@exit /b %ERRORLEVEL%\r\n"
+                    "@setlocal DisableDelayedExpansion\r\n@if not defined ARGC_MSYS_NO_PATHCONV_RESTORE set \"ARGC_MSYS_NO_PATHCONV=%MSYS_NO_PATHCONV%\"\r\n@if not defined ARGC_MSYS_NO_PATHCONV_RESTORE set \"ARGC_MSYS_NO_PATHCONV_RESTORE=1\"\r\n@set \"MSYS_NO_PATHCONV=1\"\r\n@\"{bash_path}\" \"%~dp0mycli\" %*\r\n@exit /b %ERRORLEVEL%\r\n"
                 )
             );
         }
