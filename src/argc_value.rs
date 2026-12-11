@@ -23,7 +23,7 @@ pub enum ArgcValue {
     RequireTools(Vec<String>),
     CommandFn(String),
     ParamFn(String),
-    ExternalSubcommand(String, Vec<String>, usize),
+    ExternalSubcommand(String, Vec<String>, usize, Option<String>),
     Error((String, i32)),
 }
 
@@ -130,7 +130,7 @@ impl ArgcValue {
                     }
                     exit = true;
                 }
-                ArgcValue::ExternalSubcommand(script_path, args, subcommand_args_index) => {
+                ArgcValue::ExternalSubcommand(script_path, args, subcommand_args_index, dir) => {
                     let parent_args = &args[0..*subcommand_args_index];
                     let remaining_args = &args[*subcommand_args_index + 1..];
                     let parent_cmd = parent_args
@@ -146,6 +146,10 @@ impl ArgcValue {
                         .map(|v| escape_shell_words(&v))
                         .collect::<Vec<_>>()
                         .join(" ");
+                    let cmd = match dir {
+                        Some(dir) => format!("cd {} && exec {cmd}", escape_shell_words(dir)),
+                        None => cmd,
+                    };
                     last = format!(
                         "export ARGC_PARENT_ARGS={}\n{cmd}",
                         escape_shell_words(&parent_cmd)

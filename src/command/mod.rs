@@ -31,6 +31,8 @@ pub(crate) struct ExternalSubcommandInfo {
     pub name: String,
     pub description: String,
     pub path: String,
+    /// Directory to run in, if not the main script's: set for `@meta import`.
+    pub dir: Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -473,7 +475,11 @@ impl Command {
     }
 
     pub(crate) fn is_empty_flags_options_subcommands(&self) -> bool {
-        self.flag_option_params.is_empty() && self.subcommands.is_empty()
+        self.flag_option_params.is_empty() && !self.has_subcommands()
+    }
+
+    pub(crate) fn has_subcommands(&self) -> bool {
+        !self.subcommands.is_empty() || !self.external_subcommands.is_empty()
     }
 
     pub(crate) fn exist_hooks(&self) -> (bool, bool) {
@@ -803,7 +809,7 @@ impl Command {
             output.push("[OPTIONS]".to_string());
         }
         output.extend(required_options);
-        if !self.subcommands.is_empty() {
+        if self.has_subcommands() {
             output.push("<COMMAND>".to_string());
         } else {
             output.extend(self.positional_params.iter().map(|v| v.render_notation()));
@@ -1057,11 +1063,42 @@ pub(crate) fn collect_external_subcommands<T: Runtime>(
                 name: sub_name,
                 description,
                 path: full_path,
+                dir: None,
             });
         }
     }
     result.sort_by(|a, b| natord::compare_ignore_case(&a.name, &b.name));
     result
+}
+
+/// Projects listed as `@meta import <dir>`. The last part of `<dir>` becomes
+/// the subcommand name for the commands of its Argcfile.sh, which runs in
+/// that directory.
+#[cfg(any(feature = "eval", feature = "compgen"))]
+pub(crate) fn collect_imports<T: Runtime>(
+    runtime: T,
+    cmd: &Command,
+    script_path: &str,
+) -> Vec<ExternalSubcommandInfo> {
+    let cwd = runtime.current_dir().unwrap_or_default();
+    let script_dir = runtime.parent_path(script_path).unwrap_or_default();
+    cmd.metadata
+        .iter()
+        .filter(|(key, _, _)| key == crate::utils::META_IMPORT)
+        .filter_map(|(_, value, _)| {
+            let value = value.trim_end_matches('/');
+            let name = value.rsplit('/').next().filter(|v| !v.is_empty())?;
+            let dir = runtime.join_path(&cwd, &[&script_dir, value]);
+            let path = runtime.join_path(&dir, &["Argcfile.sh"]);
+            let content = runtime.read_to_string(&path).unwrap_or_default();
+            Some(ExternalSubcommandInfo {
+                name: name.to_string(),
+                description: extract_description(&content),
+                path,
+                dir: Some(dir),
+            })
+        })
+        .collect()
 }
 
 #[cfg(any(feature = "eval", feature = "compgen"))]

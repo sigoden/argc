@@ -301,12 +301,11 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
                     }
                 } else {
                     // External subcommand detection
-                    if !root_cmd.external_subcommands.is_empty()
+                    if !cmd.external_subcommands.is_empty()
                         && positional_args.is_empty()
                         && !(compgen && is_last_arg)
                     {
-                        if let Some(info) =
-                            root_cmd.external_subcommands.iter().find(|e| e.name == arg)
+                        if let Some(info) = cmd.external_subcommands.iter().find(|e| e.name == arg)
                         {
                             detected_external_subcommand =
                                 Some((info.name.as_str(), &args[arg_index + 1..]));
@@ -417,11 +416,11 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
     #[cfg(feature = "eval")]
     pub(crate) fn to_arg_values(&self) -> Vec<ArgcValue> {
         if let Some((detected_name, detected_args)) = self.detected_external_subcommand {
-            let script_path = self.cmds[0]
+            let (script_path, dir) = self.cmds[0]
                 .external_subcommands
                 .iter()
                 .find(|e| e.name == detected_name)
-                .map(|e| e.path.clone())
+                .map(|e| (e.path.clone(), e.dir.clone()))
                 .unwrap_or_default();
             let remaining_len = detected_args.len();
             let subcommand_args_index = self.args.len() - remaining_len - 1;
@@ -429,7 +428,20 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
                 script_path,
                 self.args.to_vec(),
                 subcommand_args_index,
+                dir,
             )];
+        }
+        // `help <name>` for an external subcommand: its script prints the help.
+        if let ["help", name, ..] = self.positional_args[..] {
+            let externals = &self.last_cmd().external_subcommands;
+            if let Some(info) = externals.iter().find(|e| e.name == name) {
+                return vec![ArgcValue::ExternalSubcommand(
+                    info.path.clone(),
+                    vec![name.to_string(), "--help".to_string()],
+                    0,
+                    info.dir.clone(),
+                )];
+            }
         }
         let bind_envs = self.build_bind_envs();
         if let Some(err) = self.validate(&bind_envs) {
@@ -513,7 +525,7 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
                 output.extend(comp_subcomands(
                     last_cmd,
                     true,
-                    &self.cmds[0].external_subcommands,
+                    &last_cmd.external_subcommands,
                 ));
                 output
             }
@@ -523,7 +535,7 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
                     output.extend(comp_subcomands(
                         self.cmds[level - 1],
                         true,
-                        &self.cmds[0].external_subcommands,
+                        &self.cmds[level - 1].external_subcommands,
                     ));
                 }
                 output.extend(self.comp_flag_options(true).iter().filter_map(
@@ -555,14 +567,14 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
             }
             ArgComp::CommandOrPositional => {
                 if self.positional_args.len() == 2 && self.positional_args[0] == "help" {
-                    return comp_subcomands(last_cmd, false, &self.cmds[0].external_subcommands);
+                    return comp_subcomands(last_cmd, false, &last_cmd.external_subcommands);
                 }
                 let values = self.match_positionals();
                 comp_subcommands_positional(
                     last_cmd,
                     &values,
                     self.positional_args.len() < 2,
-                    &self.cmds[0].external_subcommands,
+                    &last_cmd.external_subcommands,
                 )
             }
             ArgComp::OptionValue(name, index) => {
@@ -575,14 +587,14 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
             ArgComp::Symbol(ch) => comp_symbol(last_cmd, *ch),
             ArgComp::Any => {
                 if self.positional_args.len() == 2 && self.positional_args[0] == "help" {
-                    return comp_subcomands(last_cmd, false, &self.cmds[0].external_subcommands);
+                    return comp_subcomands(last_cmd, false, &last_cmd.external_subcommands);
                 }
                 let values = self.match_positionals();
                 comp_subcommands_positional(
                     last_cmd,
                     &values,
                     self.positional_args.len() < 2,
-                    &self.cmds[0].external_subcommands,
+                    &last_cmd.external_subcommands,
                 )
             }
         };
@@ -904,7 +916,7 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
                 ));
             }
         }
-        if !last_cmd.subcommands.is_empty() {
+        if last_cmd.has_subcommands() {
             if last_cmd.command_fn.is_none() {
                 if self.positional_args.is_empty() && last_args.is_empty() {
                     return Some(MatchError::DisplayHelp);
@@ -1046,7 +1058,7 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
                 let cmd = self.last_cmd();
                 let cmd_str = cmd.cmd_paths().join("-");
                 let mut names: Vec<String> = cmd.list_subcommand_names();
-                for info in self.cmds[0].external_subcommands.iter() {
+                for info in cmd.external_subcommands.iter() {
                     if !names.contains(&info.name) {
                         names.push(info.name.clone());
                     }

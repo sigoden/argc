@@ -52,6 +52,8 @@ pub fn eval<T: Runtime>(
         if cmd.has_metadata(crate::utils::META_EXTERNAL_SUBCOMMANDS) {
             cmd.external_subcommands = command::collect_external_subcommands(runtime, p);
         }
+        let imports = command::collect_imports(runtime, &cmd, p);
+        cmd.external_subcommands.extend(imports);
     }
     cmd.eval(runtime, args, script_path, wrap_width)
 }

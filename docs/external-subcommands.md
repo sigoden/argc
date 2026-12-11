@@ -115,8 +115,31 @@ ARGC_PARENT_ARGS="git --git-dir=<path>"
 
 External command names, descriptions, and options are included in completion just like built-in commands.
 
+## Importing projects
+
+`@meta import <dir>` adds the commands of `<dir>/Argcfile.sh` under the last part of `<dir>`. Each project keeps a self-contained `Argcfile.sh` that also works on its own, while a parent project offers its commands too:
+
+`./Argcfile.sh`
+```sh
+# @meta import mobile
+# @meta import services/web
+
+eval "$(argc --argc-eval "$0" "$@")"
+```
+
+```sh
+argc mobile run -d phone   # runs `argc run -d phone` in ./mobile
+argc web build             # runs `argc build` in ./services/web
+```
+
+- `<dir>` is relative to the main script.
+- The imported `Argcfile.sh` runs in its own directory, as if `argc` had been started there. It loads its own `@meta dotenv` files, not the main script's. `ARGC_PWD` is still the directory the command was typed in.
+- Help and completion come from the imported script: `argc mobile --help`, `argc help mobile`, `argc mobile <TAB>`.
+- Imported projects can import others. Built-in subcommands take priority over imported ones with the same name.
+- `@meta import` works without `@meta external-subcommands`.
+
 ## Limitations
 
 - `--argc-build` does not support external subcommands. A standalone build cannot discover scripts at runtime.
 - Only single-level external subcommands are supported. `prog foo` can resolve `prog-foo`, but `prog foo bar` does not resolve `prog-foo-bar`.
-- External scripts must live next to the main script.
+- Discovered external scripts must live next to the main script. Use [`@meta import`](#importing-projects) for scripts in other directories.

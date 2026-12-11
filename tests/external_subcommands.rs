@@ -1,4 +1,6 @@
-use crate::fixtures::argc_bin;
+use crate::fixtures::{argc_bin, tmpdir, tmpdir_path};
+
+use assert_fs::prelude::*;
 
 use predicates::prelude::*;
 
@@ -139,5 +141,69 @@ fn invalid_subcommand_error_includes_external() {
         .stdout(predicate::str::contains(
             "subcommands: builtin, b, bar, foo",
         ))
+        .success();
+}
+
+#[test]
+fn help_subcommand_shows_external_help() {
+    argc_bin()
+        .arg("--argc-eval")
+        .arg(script_path())
+        .arg("help")
+        .arg("foo")
+        .assert()
+        .stdout(predicate::str::contains("external-foo"))
+        .stdout(predicate::str::contains("--help"))
+        .success();
+}
+
+/// A main script whose built-in command `logs` has a flag and takes a name,
+/// next to an external subcommand `foo`.
+fn script_with_logs_command() -> assert_fs::TempDir {
+    let tmpdir = tmpdir();
+    tmpdir_path(&tmpdir, "prog")
+        .write_str(
+            r#"# @meta external-subcommands
+
+# @cmd Show logs
+# @flag -f --follow
+# @arg name
+logs() { :; }
+"#,
+        )
+        .unwrap();
+    tmpdir_path(&tmpdir, "prog-foo")
+        .write_str("# @describe An external subcommand\n")
+        .unwrap();
+    tmpdir
+}
+
+#[test]
+fn external_subcommand_name_is_a_plain_argument_after_builtin() {
+    let tmpdir = script_with_logs_command();
+    argc_bin()
+        .arg("--argc-eval")
+        .arg(tmpdir.path().join("prog"))
+        .arg("logs")
+        .arg("foo")
+        .assert()
+        .stdout(predicate::str::contains("argc__fn=logs"))
+        .stdout(predicate::str::contains("argc_name=foo"))
+        .stdout(predicate::str::contains("ARGC_PARENT_ARGS").not())
+        .success();
+}
+
+#[test]
+fn compgen_no_external_subcommands_after_builtin() {
+    let tmpdir = script_with_logs_command();
+    argc_bin()
+        .arg("--argc-compgen")
+        .arg("generic")
+        .arg(tmpdir.path().join("prog"))
+        .arg("prog")
+        .arg("logs")
+        .arg("")
+        .assert()
+        .stdout(predicate::str::contains("foo").not())
         .success();
 }

@@ -251,7 +251,7 @@ The full documentation is in [docs/README.md](./docs/README.md).
 - [Command Runner](./docs/command-runner.md) — recipes, dependencies, hooks, and environment variables
 - [Metadata](./docs/meta.md) -  Every supported `@meta` key and its behavior 
 - [Compgen](./docs/compgen.md) — completion engine, candidate protocol, and patterns
-- [External Subcommands](./docs/external-subcommands.md) — delegating to scripts discovered next to the main script
+- [External Subcommands](./docs/external-subcommands.md) — delegating to scripts discovered next to the main script, or importing other projects' Argcfiles
 - [Examples](./examples/README.md) - Runnable example scripts for tags and runner features
 
 ## License
