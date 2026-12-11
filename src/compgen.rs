@@ -1,4 +1,4 @@
-use crate::command::{collect_external_subcommands, Command};
+use crate::command::{collect_external_subcommands, collect_imports, Command};
 use crate::matcher::Matcher;
 use crate::runtime::Runtime;
 use crate::utils::{is_quote_char, is_windows_path, unbalance_quote};
@@ -62,11 +62,12 @@ pub fn compgen<T: Runtime>(
     };
 
     // Collect external subcommands for Matcher-based detection
-    if script_path != COMPGEN_KIND_SYMBOL
-        && !script_path.is_empty()
-        && cmd.has_metadata(crate::utils::META_EXTERNAL_SUBCOMMANDS)
-    {
-        cmd.external_subcommands = collect_external_subcommands(runtime, script_path);
+    if script_path != COMPGEN_KIND_SYMBOL && !script_path.is_empty() {
+        if cmd.has_metadata(crate::utils::META_EXTERNAL_SUBCOMMANDS) {
+            cmd.external_subcommands = collect_external_subcommands(runtime, script_path);
+        }
+        let imports = collect_imports(runtime, &cmd, script_path);
+        cmd.external_subcommands.extend(imports);
     }
     let matcher = Matcher::new(runtime, &cmd, &new_args, true);
     // Check for external subcommand detection in Matcher

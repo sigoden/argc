@@ -407,6 +407,7 @@ Adds metadata that changes command behavior.
 | [`@meta inherit-flag-options`](./meta.md#inherit-flag-options) | Root | Share parent flags/options with subcommands |
 | [`@meta combine-shorts`](./meta.md#combine-shorts) | Root | Allow `-rf` style combined short flags |
 | [`@meta external-subcommands`](./meta.md#external-subcommands) | Root | Discover external subcommand scripts |
+| [`@meta import <dir>`](./meta.md#import) | Root | Add another project's commands |
 | [`@meta symbol <param>`](./meta.md#symbol) | Any | Define a custom symbolic parameter prefix |
 
 Unknown metadata keys are preserved in `--argc-export` output, but do not change argc behavior. See [Metadata](./meta.md) for every key, its scope, and examples.

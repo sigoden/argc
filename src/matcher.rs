@@ -416,11 +416,11 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
     #[cfg(feature = "eval")]
     pub(crate) fn to_arg_values(&self) -> Vec<ArgcValue> {
         if let Some((detected_name, detected_args)) = self.detected_external_subcommand {
-            let script_path = self.cmds[0]
+            let (script_path, dir) = self.cmds[0]
                 .external_subcommands
                 .iter()
                 .find(|e| e.name == detected_name)
-                .map(|e| e.path.clone())
+                .map(|e| (e.path.clone(), e.dir.clone()))
                 .unwrap_or_default();
             let remaining_len = detected_args.len();
             let subcommand_args_index = self.args.len() - remaining_len - 1;
@@ -428,6 +428,7 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
                 script_path,
                 self.args.to_vec(),
                 subcommand_args_index,
+                dir,
             )];
         }
         // `help <name>` for an external subcommand: its script prints the help.
@@ -438,6 +439,7 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
                     info.path.clone(),
                     vec![name.to_string(), "--help".to_string()],
                     0,
+                    info.dir.clone(),
                 )];
             }
         }
@@ -914,7 +916,7 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
                 ));
             }
         }
-        if !last_cmd.subcommands.is_empty() {
+        if last_cmd.has_subcommands() {
             if last_cmd.command_fn.is_none() {
                 if self.positional_args.is_empty() && last_args.is_empty() {
                     return Some(MatchError::DisplayHelp);

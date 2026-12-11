@@ -15,6 +15,7 @@
 | [`@meta inherit-flag-options`](#inherit-flag-options) | root | Share root flags/options with subcommands. |
 | [`@meta combine-shorts`](#combine-shorts) | root | Allow combined short flags such as `-rf`. |
 | [`@meta external-subcommands`](#external-subcommands) | root | Enable external subcommand scripts. |
+| [`@meta import <dir>`](#import) | root | Add the commands of another project's `Argcfile.sh`. |
 | [`@meta symbol <param>`](#symbol) | any | Define a symbolic parameter, such as `+toolchain`. |
 
 ## version
@@ -177,6 +178,22 @@ mycli foo
 ```
 
 External scripts live in the same directory as the main script, and built-in subcommands take priority when names collide. See [External Subcommands](./external-subcommands.md) for naming rules, `ARGC_PARENT_ARGS`, completion, and limitations.
+
+## import
+
+Adds the commands of `<dir>/Argcfile.sh` under the last part of `<dir>`, which is relative to the main script. This key is root-only and can be repeated.
+
+```sh
+# @meta import mobile
+# @meta import services/web
+```
+
+```sh
+argc mobile run   # runs `argc run` in ./mobile
+argc web build    # runs `argc build` in ./services/web
+```
+
+See [Importing projects](./external-subcommands.md#importing-projects).
 
 ## symbol
 

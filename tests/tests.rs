@@ -27,3 +27,5 @@ mod spec;
 mod validate;
 
 mod external_subcommands;
+#[cfg(unix)]
+mod imports;

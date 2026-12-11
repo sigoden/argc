@@ -11,7 +11,7 @@ Argc is a Bash CLI framework and command runner. It lets you describe a CLI with
 | [Command Runner](./command-runner.md) | Recipes, dependencies, hooks, environment variables, required tools, and project-root behavior |
 | [Metadata](./meta.md) | Every supported `@meta` key and its behavior |
 | [Compgen](./compgen.md) | Completion engine: command lookup, path completion, candidate protocol, control lines, and patterns |
-| [External Subcommands](./external-subcommands.md) | Delegating to external argc scripts, naming rules, and limitations |
+| [External Subcommands](./external-subcommands.md) | Delegating to external argc scripts and other projects, naming rules, and limitations |
 | [Advanced Topics](./advanced.md) | Escape hatch and trailing underscores |
 | [Variables](./variables.md) | Generated `argc_*` variables, built-in variables, and general environment variables |
 | [Grammar](./grammar.ebnf) | Formal EBNF grammar |
