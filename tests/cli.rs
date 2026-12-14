@@ -426,6 +426,27 @@ fn compgen_path_fallback() {
         .success();
 }
 
+#[cfg(unix)]
+#[test]
+fn compgen_path_fallback_broken_symlink() {
+    let tmpdir = tmpdir();
+    std::fs::write(tmpdir.path().join("alpha.txt"), "").unwrap();
+    std::os::unix::fs::symlink("missing.txt", tmpdir.path().join("broken.txt")).unwrap();
+    argc_bin()
+        .current_dir(tmpdir.path())
+        .env("PATH", get_path_env_var())
+        .args([
+            "--argc-compgen",
+            "bash",
+            "-",
+            "nonexistent-cmd-xyz",
+            "broken",
+        ])
+        .assert()
+        .stdout(predicates::str::contains("broken.txt"))
+        .success();
+}
+
 #[test]
 fn compgen_kind() {
     argc_bin()

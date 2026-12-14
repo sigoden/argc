@@ -158,17 +158,23 @@ impl Runtime for NativeRuntime {
     }
 
     fn metadata(&self, path: &str) -> Option<(bool, bool, bool)> {
-        let mut meta = fs::symlink_metadata(path).ok()?;
-        let is_symlink = meta.is_symlink();
-        if is_symlink {
-            meta = fs::metadata(path).ok()?;
-        }
-        let is_dir = meta.is_dir();
-        #[cfg(target_family = "unix")]
-        let is_executable = {
-            use std::os::unix::fs::PermissionsExt;
-            meta.permissions().mode() & 0o111 != 0
+        let link_meta = fs::symlink_metadata(path).ok()?;
+        let is_symlink = link_meta.is_symlink();
+        // Broken symlinks don't have target metadata, fallback to the link itself.
+        let meta = if is_symlink {
+            fs::metadata(path).ok()
+        } else {
+            Some(link_meta)
         };
+        let is_dir = meta.as_ref().map(|v| v.is_dir()).unwrap_or_default();
+        #[cfg(target_family = "unix")]
+        let is_executable = meta
+            .as_ref()
+            .map(|meta| {
+                use std::os::unix::fs::PermissionsExt;
+                meta.permissions().mode() & 0o111 != 0
+            })
+            .unwrap_or_default();
         #[cfg(not(target_family = "unix"))]
         let is_executable = false;
         Some((is_dir, is_symlink, is_executable))
