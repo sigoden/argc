@@ -137,7 +137,68 @@ fn invalid_subcommand_error_includes_external() {
         .arg("abc")
         .assert()
         .stdout(predicate::str::contains(
-            "subcommands: builtin, b, bar, foo",
+            "subcommands: builtin, b, group, bar, foo",
         ))
+        .success();
+}
+
+#[test]
+fn compgen_nested_subcommand_excludes_external_subcommands() {
+    argc_bin()
+        .arg("--argc-compgen")
+        .arg("generic")
+        .arg(script_path())
+        .arg("external")
+        .arg("group")
+        .arg("")
+        .assert()
+        .stdout(predicate::str::contains("nested"))
+        .stdout(predicate::str::contains("foo").not())
+        .stdout(predicate::str::contains("bar").not())
+        .success();
+}
+
+#[test]
+fn compgen_nested_positional_excludes_external_subcommands() {
+    argc_bin()
+        .arg("--argc-compgen")
+        .arg("generic")
+        .arg(script_path())
+        .arg("external")
+        .arg("group")
+        .arg("nested")
+        .arg("")
+        .assert()
+        .stdout(predicate::str::contains("foo").not())
+        .stdout(predicate::str::contains("bar").not())
+        .stdout(predicate::str::contains("help").not())
+        .success();
+}
+
+#[test]
+fn nested_subcommand_does_not_detect_external_subcommand() {
+    argc_bin()
+        .arg("--argc-eval")
+        .arg(script_path())
+        .arg("group")
+        .arg("foo")
+        .arg("hello")
+        .assert()
+        .stdout(predicate::str::contains("external-foo").not())
+        .stdout(predicate::str::contains("requires a subcommand"))
+        .success();
+}
+
+#[test]
+fn invalid_nested_subcommand_error_excludes_external() {
+    argc_bin()
+        .arg("--argc-eval")
+        .arg(script_path())
+        .arg("group")
+        .arg("abc")
+        .assert()
+        .stdout(predicate::str::contains("subcommands: nested"))
+        .stdout(predicate::str::contains("foo").not())
+        .stdout(predicate::str::contains("bar").not())
         .success();
 }
