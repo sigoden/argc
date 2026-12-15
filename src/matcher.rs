@@ -302,6 +302,7 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
                 } else {
                     // External subcommand detection
                     if !root_cmd.external_subcommands.is_empty()
+                        && cmd_level == 0
                         && positional_args.is_empty()
                         && !(compgen && is_last_arg)
                     {
@@ -410,6 +411,15 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
         self.script_path = Some(script_path.to_string());
     }
 
+    #[cfg(feature = "compgen")]
+    fn external_subcommands_for(&self, cmd_level: usize) -> &[ExternalSubcommandInfo] {
+        if cmd_level == 0 {
+            &self.cmds[0].external_subcommands
+        } else {
+            &[]
+        }
+    }
+
     pub(crate) fn set_wrap_width(&mut self, wrap_width: usize) {
         self.wrap_width = Some(wrap_width);
     }
@@ -513,7 +523,7 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
                 output.extend(comp_subcomands(
                     last_cmd,
                     true,
-                    &self.cmds[0].external_subcommands,
+                    self.external_subcommands_for(level),
                 ));
                 output
             }
@@ -523,7 +533,7 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
                     output.extend(comp_subcomands(
                         self.cmds[level - 1],
                         true,
-                        &self.cmds[0].external_subcommands,
+                        self.external_subcommands_for(level - 1),
                     ));
                 }
                 output.extend(self.comp_flag_options(true).iter().filter_map(
@@ -555,14 +565,14 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
             }
             ArgComp::CommandOrPositional => {
                 if self.positional_args.len() == 2 && self.positional_args[0] == "help" {
-                    return comp_subcomands(last_cmd, false, &self.cmds[0].external_subcommands);
+                    return comp_subcomands(last_cmd, false, self.external_subcommands_for(level));
                 }
                 let values = self.match_positionals();
                 comp_subcommands_positional(
                     last_cmd,
                     &values,
                     self.positional_args.len() < 2,
-                    &self.cmds[0].external_subcommands,
+                    self.external_subcommands_for(level),
                 )
             }
             ArgComp::OptionValue(name, index) => {
@@ -575,14 +585,14 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
             ArgComp::Symbol(ch) => comp_symbol(last_cmd, *ch),
             ArgComp::Any => {
                 if self.positional_args.len() == 2 && self.positional_args[0] == "help" {
-                    return comp_subcomands(last_cmd, false, &self.cmds[0].external_subcommands);
+                    return comp_subcomands(last_cmd, false, self.external_subcommands_for(level));
                 }
                 let values = self.match_positionals();
                 comp_subcommands_positional(
                     last_cmd,
                     &values,
                     self.positional_args.len() < 2,
-                    &self.cmds[0].external_subcommands,
+                    self.external_subcommands_for(level),
                 )
             }
         };
@@ -1046,9 +1056,11 @@ impl<'a: 'b, 'b, T: Runtime> Matcher<'a, 'b, T> {
                 let cmd = self.last_cmd();
                 let cmd_str = cmd.cmd_paths().join("-");
                 let mut names: Vec<String> = cmd.list_subcommand_names();
-                for info in self.cmds[0].external_subcommands.iter() {
-                    if !names.contains(&info.name) {
-                        names.push(info.name.clone());
+                if self.cmds.len() == 1 {
+                    for info in self.cmds[0].external_subcommands.iter() {
+                        if !names.contains(&info.name) {
+                            names.push(info.name.clone());
+                        }
                     }
                 }
                 let names = names.join(", ");

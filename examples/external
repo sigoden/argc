@@ -11,4 +11,15 @@ builtin() {
     echo "builtin: $argc_message"
 }
 
+# @cmd A command group
+group() {
+    :
+}
+
+# @cmd A nested subcommand
+# @arg message!   Message to echo
+group::nested() {
+    echo "nested: $argc_message"
+}
+
 eval "$(argc --argc-eval "$0" "$@")"
